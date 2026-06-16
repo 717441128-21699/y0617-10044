@@ -7,7 +7,19 @@ import { Order, OrderStatus, OrderItem } from '../models/types';
 const ORDER_PAYMENT_TIMEOUT_MS = 30 * 60 * 1000;
 
 export class OrderService {
+  private validateOrderItems(items: OrderItem[]): void {
+    for (const item of items) {
+      if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
+        throw new Error(`参数错误: 商品[${item.skuId || '未知'}]数量必须为正整数`);
+      }
+      if (item.unitPrice < 0) {
+        throw new Error(`参数错误: 商品[${item.skuId || '未知'}]单价不能为负数`);
+      }
+    }
+  }
+
   async createOrder(userId: string, items: OrderItem[]): Promise<Order> {
+    this.validateOrderItems(items);
     const totalAmount = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
 
     const reserveResult = await inventoryService.reserveStock(items);
@@ -58,10 +70,19 @@ export class OrderService {
     return { paymentUrl, transactionId };
   }
 
-  confirmPayment(orderId: string, transactionId: string): Order {
+  confirmPayment(orderId: string, transactionId: string, callbackAmount?: number): Order {
     const order = store.getOrder(orderId);
     if (!order) {
       throw new Error('订单不存在');
+    }
+    if (!order.paymentTransactionId) {
+      throw new Error('订单未发起支付，无法确认');
+    }
+    if (order.paymentTransactionId !== transactionId) {
+      throw new Error('交易号不匹配，回调被拒绝');
+    }
+    if (callbackAmount !== undefined && Math.abs(callbackAmount - order.totalAmount) > 0.0001) {
+      throw new Error('回调金额与订单金额不匹配，回调被拒绝');
     }
 
     const nextStatus = OrderStateMachine.getNextStatus(order.status, 'PAY_SUCCESS');

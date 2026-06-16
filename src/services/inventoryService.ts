@@ -3,7 +3,8 @@ import { distributedLock } from '../utils/distributedLock';
 import { OrderItem } from '../models/types';
 
 export class InventoryService {
-  async reserveStock(items: OrderItem[]): Promise<{ success: boolean; failedSku?: string }> {
+  async reserveStock(items: OrderItem[]): Promise<{ success: boolean; failedSku?: string; reservedItems: OrderItem[] }> {
+    const reservedItems: OrderItem[] = [];
     for (const item of items) {
       const lockKey = `inventory:${item.skuId}`;
       try {
@@ -21,15 +22,16 @@ export class InventoryService {
           return { success: true };
         });
         if (!result.success) {
-          await this.releaseStock(items.filter(i => i.skuId !== item.skuId));
-          return { success: false, failedSku: (result as any).failedSku || item.skuId };
+          await this.releaseStock(reservedItems);
+          return { success: false, failedSku: (result as any).failedSku || item.skuId, reservedItems };
         }
+        reservedItems.push(item);
       } catch {
-        await this.releaseStock(items.filter(i => i.skuId !== item.skuId));
-        return { success: false, failedSku: item.skuId };
+        await this.releaseStock(reservedItems);
+        return { success: false, failedSku: item.skuId, reservedItems };
       }
     }
-    return { success: true };
+    return { success: true, reservedItems };
   }
 
   async releaseStock(items: OrderItem[]): Promise<void> {

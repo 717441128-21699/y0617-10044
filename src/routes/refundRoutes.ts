@@ -18,6 +18,20 @@ router.post('/apply', (req: Request, res: Response) => {
   }
 });
 
+router.get('/order/:orderId', (req: Request, res: Response) => {
+  const refunds = store.getRefundsByOrder(req.params.orderId);
+  res.json({ success: true, data: refunds });
+});
+
+router.get('/:refundId', (req: Request, res: Response) => {
+  const refund = store.getRefund(req.params.refundId);
+  if (!refund) {
+    res.status(404).json({ success: false, message: '退款记录不存在' });
+    return;
+  }
+  res.json({ success: true, data: refund });
+});
+
 router.post('/:refundId/approve', (req: Request, res: Response) => {
   try {
     const refund = refundService.merchantApprove(req.params.refundId);
@@ -34,20 +48,6 @@ router.post('/:refundId/reject', (req: Request, res: Response) => {
   } catch (err: any) {
     res.status(400).json({ success: false, message: err.message });
   }
-});
-
-router.get('/:refundId', (req: Request, res: Response) => {
-  const refund = store.getRefund(req.params.refundId);
-  if (!refund) {
-    res.status(404).json({ success: false, message: '退款记录不存在' });
-    return;
-  }
-  res.json({ success: true, data: refund });
-});
-
-router.get('/order/:orderId', (req: Request, res: Response) => {
-  const refunds = store.getRefundsByOrder(req.params.orderId);
-  res.json({ success: true, data: refunds });
 });
 
 export default router;

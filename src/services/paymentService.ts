@@ -37,7 +37,17 @@ export class PaymentService {
       status: params.status,
     };
 
-    if (!verifySignature(signParams, params.timestamp, params.nonce, params.sign)) {
+    if (!params.sign || !/^[0-9a-fA-F]{64}$/.test(params.sign)) {
+      return { success: false, message: '签名格式错误，验签失败' };
+    }
+
+    let signatureValid = false;
+    try {
+      signatureValid = verifySignature(signParams, params.timestamp, params.nonce, params.sign);
+    } catch {
+      return { success: false, message: '签名验证异常，验签失败' };
+    }
+    if (!signatureValid) {
       return { success: false, message: '签名验证失败' };
     }
 
@@ -46,8 +56,18 @@ export class PaymentService {
       return { success: true, message: '支付失败，不更新订单状态' };
     }
 
+    const order = store.getOrder(params.orderId);
+    if (!order) {
+      return { success: false, message: '订单不存在' };
+    }
+
+    const amountNum = parseFloat(params.amount);
+    if (isNaN(amountNum)) {
+      return { success: false, message: '回调金额格式错误' };
+    }
+
     try {
-      orderService.confirmPayment(params.orderId, params.transactionId);
+      orderService.confirmPayment(params.orderId, params.transactionId, amountNum);
       store.markCallbackProcessed(callbackId);
       return { success: true, message: '支付确认成功' };
     } catch (err: any) {

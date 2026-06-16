@@ -15,6 +15,7 @@ export class RefundService {
       throw new Error('无权操作此订单');
     }
 
+    const previousStatus = order.status;
     orderService.applyRefund(orderId, userId, reason);
 
     const refund: RefundRecord = {
@@ -24,6 +25,7 @@ export class RefundService {
       amount: order.totalAmount,
       reason,
       status: 'APPLIED',
+      orderStatusBeforeRefund: previousStatus,
       createdAt: new Date(),
     };
 
@@ -71,8 +73,7 @@ export class RefundService {
       throw new Error('关联订单不存在');
     }
 
-    const nextStatus = OrderStateMachine.getNextStatus(order.status, 'MERCHANT_REJECT_REFUND');
-    order.status = nextStatus;
+    order.status = refund.orderStatusBeforeRefund;
     store.saveOrder(order);
 
     refund.status = 'MERCHANT_REJECTED';

@@ -15,7 +15,6 @@ const transitions: Transition[] = [
   { from: OrderStatus.SHIPPED, to: OrderStatus.REFUND_APPLIED, event: 'APPLY_REFUND' },
   { from: OrderStatus.COMPLETED, to: OrderStatus.REFUND_APPLIED, event: 'APPLY_REFUND' },
   { from: OrderStatus.REFUND_APPLIED, to: OrderStatus.REFUNDING, event: 'MERCHANT_APPROVE_REFUND' },
-  { from: OrderStatus.REFUND_APPLIED, to: OrderStatus.PENDING_SHIPMENT, event: 'MERCHANT_REJECT_REFUND' },
   { from: OrderStatus.REFUNDING, to: OrderStatus.REFUNDED, event: 'REFUND_SUCCESS' },
   { from: OrderStatus.REFUNDING, to: OrderStatus.REFUND_APPLIED, event: 'REFUND_FAIL' },
 ];

@@ -49,6 +49,7 @@ export interface RefundRecord {
   amount: number;
   reason: string;
   status: 'APPLIED' | 'MERCHANT_APPROVED' | 'MERCHANT_REJECTED' | 'REFUNDING' | 'REFUNDED' | 'REFUND_FAILED';
+  orderStatusBeforeRefund: OrderStatus;
   merchantApprovedAt?: Date;
   merchantRejectedAt?: Date;
   refundedAt?: Date;

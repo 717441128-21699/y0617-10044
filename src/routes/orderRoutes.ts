@@ -12,7 +12,7 @@ router.post('/', async (req: Request, res: Response) => {
       return;
     }
     for (const item of items) {
-      if (!item.skuId || !item.quantity || !item.unitPrice) {
+      if (!item.skuId || item.quantity === undefined || item.unitPrice === undefined) {
         res.status(400).json({ success: false, message: '商品项缺少 skuId/quantity/unitPrice' });
         return;
       }
@@ -30,6 +30,14 @@ router.post('/', async (req: Request, res: Response) => {
   }
 });
 
+router.get('/user/:userId', (req: Request, res: Response) => {
+  const orders = orderService.getOrdersByUser(req.params.userId);
+  res.json({
+    success: true,
+    data: orders.map(o => ({ ...o, statusLabel: OrderStatusLabels[o.status] })),
+  });
+});
+
 router.get('/:orderId', (req: Request, res: Response) => {
   const order = orderService.getOrder(req.params.orderId);
   if (!order) {
@@ -37,14 +45,6 @@ router.get('/:orderId', (req: Request, res: Response) => {
     return;
   }
   res.json({ success: true, data: { ...order, statusLabel: OrderStatusLabels[order.status] } });
-});
-
-router.get('/user/:userId', (req: Request, res: Response) => {
-  const orders = orderService.getOrdersByUser(req.params.userId);
-  res.json({
-    success: true,
-    data: orders.map(o => ({ ...o, statusLabel: OrderStatusLabels[o.status] })),
-  });
 });
 
 router.post('/:orderId/pay', (req: Request, res: Response) => {
